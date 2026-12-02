@@ -1,11 +1,21 @@
 import { DiscountBadge, PriceTag } from "@/components/site/PriceTag";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Download, ShieldCheck, Smartphone, Star, Stethoscope } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ShieldCheck,
+  Smartphone,
+  Star,
+  Stethoscope,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/site/Loading";
 import { wpProse } from "@/components/site/RecipeDialog";
-import { useShopProducts } from "@/lib/shop";
+import { useShopProducts, type ProductGalleryImage } from "@/lib/shop";
 import { useCart } from "@/lib/cart";
 
 export const Route = createFileRoute("/ebooks/$id")({
@@ -40,12 +50,19 @@ function ProductPage() {
   const { id } = Route.useParams();
   const { products, loading, error, retry } = useShopProducts();
   const { addItem, hasItem } = useCart();
+  const [galleryStart, setGalleryStart] = useState(0);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
   const product = useMemo(
     () => products.find((p) => String(p.id) === id || p.slug === id) ?? null,
     [products, id],
   );
   const more = products.filter((p) => p.id !== product?.id).slice(0, 3);
+
+  useEffect(() => {
+    setGalleryStart(0);
+    setSelectedImageIndex(0);
+  }, [product?.id]);
 
   if (loading) return <LoadingState label="Loading this guide…" />;
   if (error)
@@ -67,6 +84,25 @@ function ProductPage() {
       </div>
     );
 
+  const gallery = product.gallery.length
+    ? product.gallery
+    : product.image
+      ? [{ src: product.image, thumbnail: product.image, alt: product.title }]
+      : [];
+  const visibleImages = gallery.slice(galleryStart, galleryStart + 6);
+  const activeImage = gallery[selectedImageIndex] ?? gallery[0] ?? null;
+  const canGoBack = galleryStart > 0;
+  const canGoForward = galleryStart + 6 < gallery.length;
+
+  const moveGallery = (direction: "previous" | "next") => {
+    const nextStart = direction === "next" ? galleryStart + 1 : galleryStart - 1;
+    const boundedStart = Math.max(0, Math.min(nextStart, Math.max(0, gallery.length - 6)));
+    setGalleryStart(boundedStart);
+    setSelectedImageIndex((current) =>
+      Math.max(0, Math.min(direction === "next" ? current + 1 : current - 1, gallery.length - 1)),
+    );
+  };
+
   return (
     <>
       <article className="mx-auto max-w-7xl px-4 py-10">
@@ -78,12 +114,12 @@ function ProductPage() {
         </Link>
 
         <div className="mt-6 grid gap-8 md:grid-cols-2">
-          <div className="mx-auto w-full max-w-lg overflow-hidden rounded-[2rem]">
-            {product.image ? (
+          <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl">
+            {activeImage ? (
               <img
-                src={product.image}
-                alt={product.title}
-                className="h-auto w-full"
+                src={activeImage.src}
+                alt={activeImage.alt}
+                className="block h-auto max-h-[34rem] w-full bg-muted object-contain"
               />
             ) : (
               <span className="text-7xl">📗</span>
@@ -141,6 +177,61 @@ function ProductPage() {
             </div>
           </div>
         </div>
+
+        {gallery.length > 0 && (
+          <section className="mt-8" aria-label={`${product.title} photo gallery`}>
+            <h2 className="mb-3 text-lg font-semibold">Book photos</h2>
+            <div className="flex items-center gap-2">
+              {canGoBack && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0 rounded-full"
+                  aria-label="Show previous book photos"
+                  onClick={() => moveGallery("previous")}
+                >
+                  <ChevronLeft />
+                </Button>
+              )}
+              <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 sm:grid-cols-6">
+                {visibleImages.map((image: ProductGalleryImage, index) => {
+                  const imageIndex = galleryStart + index;
+                  const isSelected = imageIndex === selectedImageIndex;
+                  return (
+                    <button
+                      key={`${image.src}-${imageIndex}`}
+                      type="button"
+                      aria-label={`View book photo ${imageIndex + 1}`}
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedImageIndex(imageIndex)}
+                      className={`aspect-[4/3] overflow-hidden rounded-md border bg-muted transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected ? "ring-2 ring-primary" : "hover:shadow-lift"}`}
+                    >
+                      <img
+                        src={image.thumbnail}
+                        alt={image.alt}
+                        loading="lazy"
+                        className="h-full w-full object-contain"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+              {canGoForward && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0 rounded-full"
+                  aria-label="Show more book photos"
+                  onClick={() => moveGallery("next")}
+                >
+                  <ChevronRight />
+                </Button>
+              )}
+            </div>
+          </section>
+        )}
 
         {product.fullDescriptionHtml && (
           <section className="mt-12 max-w-3xl">

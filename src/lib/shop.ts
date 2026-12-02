@@ -20,10 +20,17 @@ export type ShopProduct = {
   descriptionHtml: string;
   fullDescriptionHtml: string;
   image: string | null;
+  gallery: ProductGalleryImage[];
   rating: number;
   reviewCount: number;
   permalink: string;
   paymentUrl: string;
+};
+
+export type ProductGalleryImage = {
+  src: string;
+  thumbnail: string;
+  alt: string;
 };
 
 type RawPrices = {
@@ -47,7 +54,7 @@ type RawProduct = {
   average_rating?: string | number;
   review_count?: number;
   prices?: RawPrices;
-  images?: { src?: string; thumbnail?: string }[];
+  images?: { src?: string; thumbnail?: string; alt?: string }[];
   categories?: { name?: string }[];
   add_to_cart?: { url?: string };
 };
@@ -119,11 +126,21 @@ export function mapProduct(raw: RawProduct): ShopProduct {
     .map((c) => (c.name ? decodeEntities(c.name) : null))
     .filter((c): c is string => !!c);
   const descriptionHtml = sanitizeProductDescription(raw.short_description || raw.description || "");
+  const title = decodeEntities(raw.name ?? "Untitled");
+  const gallery = (raw.images ?? []).flatMap((image) =>
+    image.src
+      ? [{
+          src: image.src,
+          thumbnail: image.thumbnail ?? image.src,
+          alt: image.alt || title,
+        }]
+      : [],
+  );
 
   return {
     id: raw.id,
     slug: raw.slug,
-    title: decodeEntities(raw.name ?? "Untitled"),
+    title,
     categories,
     category: categories[0] ?? "Guides",
     price,
@@ -135,7 +152,8 @@ export function mapProduct(raw: RawProduct): ShopProduct {
     blurb: stripHtml(descriptionHtml).slice(0, 180),
     descriptionHtml,
     fullDescriptionHtml: sanitizeProductDescription(raw.description || raw.short_description || ""),
-    image: raw.images?.[0]?.src ?? null,
+    image: gallery[0]?.src ?? null,
+    gallery,
     rating: Number(raw.average_rating ?? 0) || 0,
     reviewCount: raw.review_count ?? 0,
     permalink: raw.permalink ?? "https://babyfoodessentials.com/shop/",

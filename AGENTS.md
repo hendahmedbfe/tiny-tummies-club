@@ -10,3 +10,5 @@
 <!-- LOVABLE:END -->
 
 - Public editorial content lives at `/blogs`; the former `/recipes` and `/journal` route families are intentionally removed to keep one canonical content destination.
+- Product gallery images stay in the shared WooCommerce product data and render on each book detail page so every product uses its live catalog images.
+- The root error screen is a lazily loaded module so TanStack can split error handling from the shared route shell.

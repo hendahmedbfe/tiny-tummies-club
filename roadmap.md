@@ -12,3 +12,4 @@
 - [x] Remove bestseller cover framing and fill each homepage image area edge to edge.
 - [x] Remove book-detail “What’s inside” and imported card/Apple Pay payment prompts.
 - [x] Verify routes, desktop/mobile presentation, and build health.
+- [x] Show all WooCommerce book gallery photos below the purchase block with six-at-a-time arrow navigation; verify across books and screen sizes.
